@@ -1,6 +1,5 @@
 package com.example.android_retrofit.presentation
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_retrofit.data.AppDetailRepository
