@@ -1,5 +1,6 @@
 package com.example.android_retrofit.presentation
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun  CatalogScreen(
     viewModel: CatalogViewModel,
+    onNavigateToDetails: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val catalogList by viewModel.catalog.collectAsState()
@@ -60,7 +62,11 @@ fun  CatalogScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(catalogList.size) { index ->
-                        CatalogItem(catalogList[index])
+                        CatalogItem(
+                            catalogList[index],
+
+                            onClick = {onNavigateToDetails(catalogList[index].id)}
+                        )
 
                     }
                 }
@@ -72,10 +78,12 @@ fun  CatalogScreen(
 @Composable
 fun CatalogItem(
     catalog: Catalog,
-    modifier: Modifier= Modifier
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
 ){
     Card(
-        modifier.padding(8.dp),
+        modifier.padding(8.dp)
+            .clickable{onClick()},
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Row (
