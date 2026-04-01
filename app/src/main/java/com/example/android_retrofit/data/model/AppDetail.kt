@@ -5,10 +5,10 @@ data class AppDetail (
     val name: String,
     val developer: String?,
     val category: String?,
-    val ageRating: String?,
+    val ageRating: Int?,
     val size: Double?,
-    val iconUrl: Int?,
-    val screenshotUrlList: List<String>,
-    val description:String?,
+    val iconUrl: String?,
+    val screenshotUrlList: List<String>?,
+    val description: String?,
 
-)
+    )
