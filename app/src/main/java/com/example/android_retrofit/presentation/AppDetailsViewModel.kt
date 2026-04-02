@@ -6,47 +6,77 @@ import com.example.android_retrofit.data.AppDetailRepository
 import com.example.android_retrofit.data.model.AppDetail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import java.io.IOException
 
+sealed class AppDetailsState {
+    object Loading : AppDetailsState()
+    data class Content(
+        val appDetails: AppDetail,
+        val descriptionCollapsed: Boolean = true
+    ) : AppDetailsState()
+    object Error : AppDetailsState()
+}
 class AppDetailsViewModel(
-    private val repository: AppDetailRepository
+    private val repository: AppDetailRepository,
+    private val appId: String
 ) : ViewModel() {
 
-    private val _appDetails = MutableStateFlow<AppDetail?>(null)
-    val appDetails = _appDetails.asStateFlow()
+    private val _state = MutableStateFlow<AppDetailsState>(AppDetailsState.Loading)
+    val state = _state.asStateFlow()
 
-    private val _isLoading = MutableStateFlow(true)
-    val isLoading = _isLoading.asStateFlow()
-
-    private val _error = MutableStateFlow<String?>(null)
-    val error = _error.asStateFlow()
-
-    private var currentAppId: String = ""
-
-    fun loadAppDetails(appId: String) {
-        currentAppId = appId
+    init {
+        observeAppDetails()
+        loadAppDetails()
+    }
+    private fun observeAppDetails() {
         viewModelScope.launch {
-            _isLoading.value = true
-            _error.value = null
+            repository.observeAppDetails(appId)
+                .catch { e ->
+                    _state.value = AppDetailsState.Error
+                }
+                .collect { appDetails ->
+                    val currentState = _state.value
+                    val isDescriptionCollapsed = if (currentState is AppDetailsState.Content) {
+                        currentState.descriptionCollapsed
+                    } else {
+                        true
+                    }
 
+                    _state.value = AppDetailsState.Content(
+                        appDetails = appDetails,
+                        descriptionCollapsed = isDescriptionCollapsed
+                    )
+                }
+        }
+    }
+    private fun loadAppDetails() {
+        viewModelScope.launch {
             try {
-                val details = repository.getAppDetails(appId)
-                _appDetails.value = details
-                _isLoading.value = false
+                repository.getAppDetails(appId)
+                // Данные уже придут через observeAppDetails
             } catch (e: IOException) {
-                _error.value = "Network error: ${e.message}"
+                _state.value = AppDetailsState.Error
             } catch (e: Exception) {
-                _error.value = "Error: ${e.message}"
-            } finally {
-                _isLoading.value = false
+                _state.value = AppDetailsState.Error
             }
         }
     }
 
-    fun retry() {
-        if (currentAppId.isNotEmpty()) {
-            loadAppDetails(currentAppId)
+    // 3. Переключение wishlist
+    fun toggleWishlist() {
+        viewModelScope.launch {
+            repository.toggleWishlist(appId)
+            // Состояние обновится автоматически через observeAppDetails
+        }
+    }
+    fun toggleDescription() {
+        val currentState = _state.value
+        if (currentState is AppDetailsState.Content) {
+            _state.value = currentState.copy(
+                descriptionCollapsed = !currentState.descriptionCollapsed
+            )
         }
     }
 }

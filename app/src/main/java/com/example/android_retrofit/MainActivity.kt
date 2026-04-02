@@ -74,9 +74,10 @@ class MainActivity : ComponentActivity() {
                         val appId = backStackEntry.arguments?.getString("appId") ?: return@composable
 
                         val viewModel = remember {
-                            AppDetailsViewModel(appDetailRepositoryImpl).apply {
-                                loadAppDetails(appId)
-                            }
+                            AppDetailsViewModel(
+                                repository = appDetailRepositoryImpl,
+                                appId = appId
+                            )
                         }
 
                         AppDetailScreen(

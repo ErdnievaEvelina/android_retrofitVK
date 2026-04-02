@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -23,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -32,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -45,10 +50,7 @@ fun AppDetailScreen(
     onBackPressed: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val appDetails by viewModel.appDetails.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val error by viewModel.error.collectAsState()
-
+    val state by viewModel.state.collectAsState()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -56,6 +58,34 @@ fun AppDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBackPressed) {
                         Icon(Icons.AutoMirrored.Default.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    when (state){
+                        is AppDetailsState.Content -> {
+                            val appDetails = (state as AppDetailsState.Content).appDetails
+                            IconButton(onClick = { viewModel.toggleWishlist() }){
+                                Icon(
+                                    imageVector = if (appDetails.isInWishlist) {
+                                        Icons.Filled.Favorite  // заполненное сердце
+                                    } else {
+                                        Icons.Outlined.FavoriteBorder // пустое сердце
+                                    },
+                                    contentDescription = if (appDetails.isInWishlist) {
+                                        "Remove from wishlist"
+                                    } else {
+                                        "Add to wishlist"
+                                    },
+                                    tint = if (appDetails.isInWishlist) Color.Red else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                        else->{
+                            IconButton(onClick = {}) {
+                                Icon(Icons.Outlined.Favorite, contentDescription = null)
+                            }
+
+                        }
                     }
                 }
             )
@@ -66,29 +96,32 @@ fun AppDetailScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            when {
-                isLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
-                    )
+            when(state) {
+                is AppDetailsState.Loading -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
-                error != null -> {
+                is AppDetailsState.Error -> {
                     Column(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Error: $error",
+                            text = "Error loading app details",
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(16.dp)
                         )
-                        Button(onClick = { viewModel.retry() }) {
+                        Button(onClick = { viewModel.toggleWishlist() }) {  // Re-загрузка
                             Text("Retry")
                         }
                     }
                 }
-                appDetails != null -> {
-                    AppDetailsContent(appDetails = appDetails!!)
+                is AppDetailsState.Content -> {
+                    val contentState = state as AppDetailsState.Content
+                    AppDetailsContent(
+                        appDetails = contentState.appDetails,
+                        descriptionCollapsed = contentState.descriptionCollapsed,
+                        onToggleDescription = { viewModel.toggleDescription() }
+                    )
                 }
             }
         }
@@ -96,7 +129,10 @@ fun AppDetailScreen(
 }
 
 @Composable
-fun AppDetailsContent(appDetails: AppDetail) {
+fun AppDetailsContent(
+    appDetails: AppDetail,
+    descriptionCollapsed: Boolean,
+    onToggleDescription: () -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -161,11 +197,23 @@ fun AppDetailsContent(appDetails: AppDetail) {
                 modifier = Modifier.padding(top = 8.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
-            appDetails.description?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyLarge
-                )
+            Column {
+                appDetails.description?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = if (descriptionCollapsed) 3 else Int.MAX_VALUE,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                appDetails.description?.length?.let {
+                    if (it > 150) {
+                        TextButton(onClick = onToggleDescription) {
+                            Text(if (descriptionCollapsed) "Show more" else "Show less")
+                        }
+                    }
+                }
             }
         }
     }

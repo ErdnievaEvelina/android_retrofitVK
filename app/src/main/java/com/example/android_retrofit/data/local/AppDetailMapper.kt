@@ -13,7 +13,8 @@ class AppDetailsMapper {
         size = domain.size,
         iconUrl = domain.iconUrl,
         screenshots = null,
-        description = domain.description
+        description = domain.description,
+        isInWishlist = domain.isInWishlist
     )
 
     fun toDomain(entity: AppDetailsEntity): AppDetail = AppDetail(
@@ -25,6 +26,7 @@ class AppDetailsMapper {
         size = entity.size,
         iconUrl = entity.iconUrl,
         screenshotUrlList = null,
-        description = entity.description
+        description = entity.description,
+        isInWishlist = entity.isInWishlist
     )
 }
