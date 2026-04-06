@@ -69,4 +69,9 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     kapt("androidx.room:room-compiler:2.8.4")
     implementation (libs.androidx.navigation.compose)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.androidx.core.testing)
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:1.9.24")
 }

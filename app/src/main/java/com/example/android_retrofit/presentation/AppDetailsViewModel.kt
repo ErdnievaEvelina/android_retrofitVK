@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_retrofit.data.AppDetailRepository
 import com.example.android_retrofit.data.model.AppDetail
+import com.example.android_retrofit.domain.usecase.GetAppDetailsUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -19,7 +20,7 @@ sealed class AppDetailsState {
     object Error : AppDetailsState()
 }
 class AppDetailsViewModel(
-    private val repository: AppDetailRepository,
+    private val getAppDetailsUseCase: GetAppDetailsUseCase,
     private val appId: String
 ) : ViewModel() {
 
@@ -32,7 +33,7 @@ class AppDetailsViewModel(
     }
     private fun observeAppDetails() {
         viewModelScope.launch {
-            repository.observeAppDetails(appId)
+            getAppDetailsUseCase.observeAppDetails(appId)
                 .catch { e ->
                     _state.value = AppDetailsState.Error
                 }
@@ -54,7 +55,7 @@ class AppDetailsViewModel(
     private fun loadAppDetails() {
         viewModelScope.launch {
             try {
-                repository.getAppDetails(appId)
+                getAppDetailsUseCase(appId)  // ← вызов UseCase
                 // Данные уже придут через observeAppDetails
             } catch (e: IOException) {
                 _state.value = AppDetailsState.Error
@@ -67,7 +68,7 @@ class AppDetailsViewModel(
     // 3. Переключение wishlist
     fun toggleWishlist() {
         viewModelScope.launch {
-            repository.toggleWishlist(appId)
+            getAppDetailsUseCase.toggleWishlist(appId)  // ← вызов UseCase
             // Состояние обновится автоматически через observeAppDetails
         }
     }

@@ -18,6 +18,7 @@ import com.example.android_retrofit.data.CatalogRepositoryImpl
 import com.example.android_retrofit.data.RetrofitInstance
 import com.example.android_retrofit.data.local.AppDatabase
 import com.example.android_retrofit.data.local.AppDetailsMapper
+import com.example.android_retrofit.domain.usecase.GetAppDetailsUseCase
 import com.example.android_retrofit.presentation.AppDetailScreen
 import com.example.android_retrofit.presentation.AppDetailsViewModel
 import com.example.android_retrofit.presentation.CatalogScreen
@@ -44,6 +45,9 @@ class MainActivity : ComponentActivity() {
             database,
             AppDetailsMapper()
         )
+    }
+    private val getAppDetailsUseCase by lazy {
+        GetAppDetailsUseCase(appDetailRepositoryImpl)
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,7 +79,7 @@ class MainActivity : ComponentActivity() {
 
                         val viewModel = remember {
                             AppDetailsViewModel(
-                                repository = appDetailRepositoryImpl,
+                                getAppDetailsUseCase = getAppDetailsUseCase,
                                 appId = appId
                             )
                         }
